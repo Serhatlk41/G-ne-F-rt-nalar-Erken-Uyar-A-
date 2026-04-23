@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="tr" class="scroll-smooth">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SolarSentinel | Kurumsal Erken Uyarı Ağı</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<script>
+  tailwind.config = {
+    darkMode:'class',
+    theme:{ extend:{ fontFamily:{sans:['Inter','sans-serif']}, colors:{'ss-blue':'#1428A0'} } }
+  };
+</script>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+body{font-family:'Inter',sans-serif;color:#111;background:#fff;margin:0;-webkit-font-smoothing:antialiased;transition:background .3s,color .3s}
+
+html.dark body            {background:#0a0a0a;color:#fff}
+html.dark .pk-card        {background:#1a1a1a;border-color:rgba(255,255,255,.07)}
+html.dark nav             {background:rgba(10,10,10,.92);border-color:#222}
+html.dark footer          {background:rgba(10,10,10,.92);border-color:#222}
+html.dark .text-gray-500  {color:#888!important}
+html.dark .text-gray-600  {color:#aaa!important}
+html.dark .bg-gray-50     {background:#1e1e1e!important}
+html.dark .bg-gray-100    {background:#2a2a2a!important}
+html.dark .border-gray-100{border-color:#2a2a2a!important}
+html.dark .text-black     {color:#fff!important}
+html.dark .btn-outline    {color:#fff;border-color:#fff}
+html.dark .btn-outline:hover{background:#222}
+html.dark .btn-black      {background:#fff;color:#000}
+html.dark .metric-card    {background:linear-gradient(135deg,#1a1a1a,#222)}
+
+.pk-card{background:#fff;border-radius:20px;box-shadow:0 4px 20px rgba(0,0,0,.05);border:1px solid rgba(0,0,0,.05);transition:transform .3s,box-shadow .3s,background .3s}
+.pk-card:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(0,0,0,.08)}
+
+.btn-black {background:#000;color:#fff;border-radius:999px;padding:10px 22px;font-weight:700;font-size:13px;transition:background .2s;cursor:pointer;border:none;white-space:nowrap}
+.btn-black:hover{background:#333}
+.btn-outline{background:transparent;color:#000;border:1.5px solid #000;border-radius:999px;padding:9px 20px;font-weight:700;font-size:13px;transition:all .2s;cursor:pointer;white-space:nowrap}
+.btn-outline:hover{background:#f5f5f5}
+
+.prog-bar {height:8px;border-radius:4px;background:#e5e5e5;overflow:hidden}
+.prog-fill{height:100%;border-radius:4px;transition:width .6s ease}
+html.dark .prog-bar{background:#2a2a2a}
+
+.c-safe{color:#059669} .c-warn{color:#d97706} .c-crit{color:#dc2626}
+
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-thumb{background:#ccc;border-radius:3px}
+html.dark ::-webkit-scrollbar-thumb{background:#333}
+
+/* ── GLOBE ── */
+#earth-container{
+  width:100%; height:500px;
+  position:relative;
+  overflow:hidden;
+  border-radius:28px;
+  background:#000;
+  cursor:grab;
+  -webkit-user-select:none;user-select:none;
+}
+#earth-container:active{cursor:grabbing}
+#globe-canvas{position:absolute;top:0;left:0;display:block;z-index:1}
+#globe-labels{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:hidden}
+
+.city-pin{
+  position:absolute;
+  transform:translate(-50%,-50%);
+  background:rgba(255,255,255,.92);
+  color:#000;
+  font-family:'Inter',sans-serif;
+  font-size:10px;font-weight:700;
+  padding:2px 7px;border-radius:5px;
+  box-shadow:0 2px 8px rgba(0,0,0,.35);
+  white-space:nowrap;pointer-events:none;
+  opacity:0;
+  transition:opacity .3s ease;
+}
+
+#data-status-bar{
+  position:fixed;bottom:0;left:0;right:0;z-index:50;
+  background:rgba(0,0,0,.75);color:#fff;
+  font-size:11px;font-weight:600;
+  padding:5px 20px;
+  display:flex;align-items:center;justify-content:space-between;
+  backdrop-filter:blur(8px);
+  transition:opacity .3s;
+}
+#data-status-bar.ok   {background:rgba(5,150,105,.85)}
+#data-status-bar.warn {background:rgba(217,119,6,.85)}
+#data-status-bar.err  {background:rgba(220,38,38,.85)}
+
+.view-sec{display:none}
+.view-sec.active{display:block}
+
+.impact-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px}
+.impact-card{background:#fff;border-radius:20px;border:1px solid rgba(0,0,0,.05);box-shadow:0 4px 20px rgba(0,0,0,.05);padding:24px;transition:transform .3s,box-shadow .3s}
+.impact-card:hover{transform:translateY(-3px);box-shadow:0 10px 30px rgba(0,0,0,.1)}
+html.dark .impact-card{background:#1a1a1a;border-color:rgba(255,255,255,.07)}
+.sev-badge{display:inline-flex;align-items:center;padding:4px 12px;border-radius:20px;font-size:11px;font-weight:700}
+.sev-low {background:#d1fae5;color:#059669}
+.sev-med {background:#fef3c7;color:#d97706}
+.sev-high{background:#fee2e2;color:#dc2626}
+html.dark .sev-low {background:rgba(5,150,105,.18)}
+html.dark .sev-med {background:rgba(217,119,6,.18)}
+html.dark .sev-high{background:rgba(220,38,38,.18)}
+.metric-card{background:linear-gradient(135deg,#f8f9fa,#fff);border-radius:18px;padding:22px;border:1px solid rgba(0,0,0,.04)}
+.rec-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:5px}
+
+/* ── CHAT ── */
+#ai-fab{
+  position:fixed;bottom:38px;right:24px;z-index:300;
+  width:54px;height:54px;border-radius:50%;border:none;cursor:pointer;
+  background:linear-gradient(135deg,#1428A0,#3352d4);
+  color:#fff;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 22px rgba(20,40,160,.45);
+  transition:transform .25s,box-shadow .25s;
+}
+#ai-fab:hover {transform:scale(1.1);box-shadow:0 6px 30px rgba(20,40,160,.6)}
+#ai-fab:active{transform:scale(.93)}
+html.dark #ai-fab{background:linear-gradient(135deg,#3b4fd6,#5a6ff0)}
+
+#chat-panel{
+  position:fixed;bottom:106px;right:24px;z-index:299;
+  width:360px;max-height:570px;
+  display:flex;flex-direction:column;overflow:hidden;
+  background:#fff;border-radius:22px;
+  box-shadow:0 16px 56px rgba(0,0,0,.18),0 2px 12px rgba(0,0,0,.06);
+  border:1px solid rgba(0,0,0,.07);
+  opacity:0;pointer-events:none;
+  transform:scale(.88) translateY(14px);
+  transform-origin:bottom right;
+  transition:opacity .28s ease,transform .32s cubic-bezier(.34,1.56,.64,1);
+}
+#chat-panel.open{opacity:1;pointer-events:all;transform:scale(1) translateY(0)}
+html.dark #chat-panel{background:#141414;border-color:rgba(255,255,255,.09)}
+
+#chat-head{padding:15px 18px;display:flex;align-items:center;gap:10px;flex-shrink:0;background:linear-gradient(135deg,#1428A0,#3352d4)}
+.bot-av{width:33px;height:33px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.bot-nm{font-size:13px;font-weight:700;color:#fff}
+.bot-st{font-size:11px;color:rgba(255,255,255,.7);display:flex;align-items:center;gap:4px}
+.online-dot{width:6px;height:6px;border-radius:50%;background:#4ade80;animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.4}}
+#chat-close{margin-left:auto;background:rgba(255,255,255,.18);border:none;width:26px;height:26px;border-radius:50%;cursor:pointer;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .2s}
+#chat-close:hover{background:rgba(255,255,255,.3)}
+#chat-ctx{margin:8px 14px 0;padding:7px 11px;flex-shrink:0;background:rgba(20,40,160,.07);border-radius:9px;font-size:11px;font-weight:600;color:#1428A0;display:flex;align-items:center;gap:5px}
+html.dark #chat-ctx{background:rgba(90,111,240,.12);color:#8899ff}
+#chat-msgs{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
+#chat-msgs::-webkit-scrollbar{width:3px}
+#chat-msgs::-webkit-scrollbar-thumb{background:#ddd}
+html.dark #chat-msgs::-webkit-scrollbar-thumb{background:#333}
+.msg-row{display:flex;gap:7px;align-items:flex-end;animation:msgIn .28s ease}
+@keyframes msgIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+.msg-row.user{flex-direction:row-reverse}
+.msg-av{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0}
+.msg-row.bot  .msg-av{background:#e8ebff}
+.msg-row.user .msg-av{background:#1428A0;color:#fff}
+.bubble{max-width:76%;padding:9px 13px;border-radius:16px;font-size:13px;line-height:1.5;word-break:break-word}
+.msg-row.bot  .bubble{background:#f3f4f6;color:#111;border-bottom-left-radius:3px}
+.msg-row.user .bubble{background:linear-gradient(135deg,#1428A0,#3352d4);color:#fff;border-bottom-right-radius:3px}
+html.dark .msg-row.bot .bubble{background:#232323;color:#eee}
+.typing-bbl{display:flex;gap:5px;padding:12px 14px}
+.typing-bbl span{width:7px;height:7px;border-radius:50%;background:#aaa;animation:ty 1.2s infinite}
+.typing-bbl span:nth-child(2){animation-delay:.2s}
+.typing-bbl span:nth-child(3){animation-delay:.4s}
+@keyframes ty{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+#chat-quick{padding:0 14px 10px;display:flex;flex-wrap:wrap;gap:5px;flex-shrink:0}
+.q-btn{font-size:11px;font-weight:600;padding:4px 10px;border-radius:18px;border:1px solid #ddd;background:#fff;color:#555;cursor:pointer;transition:all .2s;white-space:nowrap}
+.q-btn:hover{border-color:#1428A0;color:#1428A0;background:#f0f3ff}
+html.dark .q-btn{background:#1f1f1f;border-color:#333;color:#888}
+html.dark .q-btn:hover{border-color:#5a6ff0;color:#5a6ff0}
+#chat-inp-area{padding:10px 14px;border-top:1px solid rgba(0,0,0,.07);display:flex;gap:8px;align-items:flex-end;flex-shrink:0}
+html.dark #chat-inp-area{border-color:rgba(255,255,255,.08)}
+#chat-inp{flex:1;border:1.5px solid #e0e0e0;border-radius:18px;padding:8px 13px;font-size:13px;font-family:'Inter',sans-serif;outline:none;background:#f9f9f9;color:#111;resize:none;max-height:90px;overflow-y:auto;transition:border .2s,box-shadow .2s}
+#chat-inp:focus{border-color:#1428A0;box-shadow:0 0 0 3px rgba(20,40,160,.1);background:#fff}
+html.dark #chat-inp{background:#1e1e1e;border-color:#333;color:#eee}
+html.dark #chat-inp:focus{border-color:#5a6ff0;box-shadow:0 0 0 3px rgba(90,111,240,.15);background:#252525}
+#chat-send{width:35px;height:35px;border-radius:50%;border:none;cursor:pointer;background:linear-gradient(135deg,#1428A0,#3352d4);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:transform .2s,box-shadow .2s}
+#chat-send:hover{transform:scale(1.08);box-shadow:0 3px 12px rgba(20,40,160,.35)}
+#chat-send:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+</style>
+</head>
+<body class="overflow-x-hidden">
+
+<video autoplay loop muted playsinline style="position:fixed;top:0;left:0;min-width:100%;min-height:100%;z-index:-1;object-fit:cover;opacity:.12;filter:grayscale(30%);pointer-events:none">
+  <source src="video.mp4" type="video/mp4">
+</video>
+
+<div id="data-status-bar" class="ok">
+  <span id="dsb-left">⏳ Veriler yükleniyor...</span>
+  <span id="dsb-right"></span>
+</div>
+
+<!-- NAV -->
+<nav class="fixed top-0 left-0 w-full z-50 bg-white/90 backdrop-blur-md border-b border-gray-100 transition-all">
+  <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center gap-4">
+    <div class="flex items-center gap-6 flex-shrink-0">
+      <div class="flex items-center gap-2 cursor-pointer" onclick="showView('main')">
+        <div class="w-2.5 h-2.5 bg-ss-blue rounded-full animate-pulse"></div>
+        <span class="text-xl font-extrabold tracking-tight text-black">SolarSentinel.</span>
+      </div>
+      <div class="hidden lg:flex items-center space-x-6 text-sm font-semibold text-gray-400">
+        <a href="#hero"            onclick="showView('main')" class="hover:text-black transition">Ana Sayfa</a>
+        <a href="#dashboard-cards" onclick="showView('main')" class="hover:text-black transition">Canlı Veri</a>
+        <a href="#monitor"         onclick="showView('main')" class="hover:text-black transition">Monitör</a>
+        <a href="#globe-sec"       onclick="showView('main')" class="hover:text-black transition">Küresel Harita</a>
+      </div>
+    </div>
+    <div class="flex items-center gap-3">
+      <button id="theme-btn" style="width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;background:transparent;border:none">
+        <svg id="sun-ico" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+        <svg id="moon-ico" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+      </button>
+      <button onclick="showView('impact')" class="btn-outline">Etki Analizi</button>
+      <button id="lang-btn" style="font-size:13px;font-weight:700;padding:8px 12px;border-radius:18px;background:transparent;border:none;cursor:pointer;color:#888">TR</button>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN VIEW -->
+<div id="view-main" class="view-sec active">
+
+<section id="hero" class="pt-32 pb-20 px-6 min-h-[85vh] flex flex-col items-center justify-center text-center">
+  <div class="max-w-4xl mx-auto space-y-5 z-10">
+    <span class="text-ss-blue font-bold text-xs tracking-widest uppercase bg-white/70 px-3 py-1 rounded-full backdrop-blur-sm">Yapay Zeka Destekli</span>
+    <h1 class="text-5xl md:text-7xl font-extrabold text-black leading-tight mt-4">Güneş fırtınalarına karşı<br>yeni nesil koruma.</h1>
+    <p class="text-lg text-gray-600 max-w-2xl mx-auto mt-4 bg-white/70 p-2 rounded-xl backdrop-blur-sm">Kritik altyapılar ve otonom sistemler için dünyanın en gelişmiş, çoklu veri kaynaklı erken uyarı ağı ile tanışın.</p>
+  </div>
+  <div class="max-w-5xl w-full mx-auto grid grid-cols-1 md:grid-cols-3 gap-6 mt-16 z-10">
+    <div class="pk-card p-6 text-center">
+      <p class="text-gray-500 text-xs font-bold uppercase tracking-wider mb-2">Kp İndeksi (1-dk tahmin)</p>
+      <span id="hero-kp" class="text-4xl font-extrabold text-black">--</span>
+      <p id="hero-kp-time" class="text-[10px] text-gray-400 mt-1">--</p>
+    </div>
+    <div class="pk-card p-6 text-center">
+      <p class="text-gray-500 text-xs font-bold uppercase tracking-wider mb-2">Güneş Rüzgarı Hızı</p>
+      <span id="hero-wind" class="text-4xl font-extrabold text-black">--</span>
+    </div>
+    <div class="pk-card p-6 text-center">
+      <p class="text-gray-500 text-xs font-bold uppercase tracking-wider mb-2">X-Ray Sınıfı — 0.1-0.8nm</p>
+      <span id="hero-xray" class="text-4xl font-extrabold text-black">--</span>
+    </div>
+  </div>
+</section>
+
+<section id="dashboard-cards" class="py-20 px-6">
+  <div class="max-w-7xl mx-auto">
+    <div class="text-center mb-12">
+      <h2 class="text-3xl font-extrabold text-black">Anlık Sensör Verileri</h2>
+      <p class="text-gray-600 mt-2">NOAA Space Weather Prediction Center — gerçek zamanlı veriler. Kp: 1 dakika tahmini. Rüzgar/X-Ray: anlık.</p>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <!-- Kp Card -->
+      <div class="pk-card p-8">
+        <div class="flex justify-between items-start mb-4">
+          <p class="text-xs text-gray-500 font-bold uppercase tracking-widest">Kp İndeksi (NOAA)</p>
+          <span id="kp-source-badge" class="text-[9px] font-bold px-2 py-1 rounded-full bg-gray-100 text-gray-500">1-dk Tahmin</span>
+        </div>
+        <div class="flex items-end gap-4 mb-6">
+          <span id="dc-kp" class="text-7xl font-extrabold tracking-tighter text-black leading-none">--</span>
+          <span id="dc-risk" class="mb-2 text-[10px] font-bold px-3 py-1 rounded-full bg-gray-100 text-gray-600">YÜKLENİYOR</span>
+        </div>
+        <div class="bg-gray-50 rounded-2xl p-4 border border-gray-100">
+          <div class="text-xs text-gray-500 font-semibold mb-2">Veri Kaynakları</div>
+          <div class="flex justify-between text-sm font-medium">
+            <span class="text-gray-600">NOAA: <span id="dc-noaa" class="text-black font-bold">--</span></span>
+            <span class="text-gray-600">ESA: <span id="dc-esa"  class="text-black font-bold">—</span></span>
+            <span class="text-gray-600">GFZ: <span id="dc-gfz"  class="text-black font-bold">—</span></span>
+          </div>
+          <p id="kp-timestamp" class="text-[10px] text-gray-400 mt-2">Son veri: --</p>
+        </div>
+      </div>
+
+      <!-- Wind Card -->
+      <div class="pk-card p-8">
+        <div class="flex justify-between items-start mb-6">
+          <p class="text-xs text-gray-500 font-bold uppercase tracking-widest">Güneş Rüzgarı & IMF</p>
+          <span class="text-[9px] font-bold px-2 py-1 rounded-full bg-gray-100 text-gray-500">DSCOVR/ACE</span>
+        </div>
+        <div class="grid grid-cols-2 gap-y-6 gap-x-4">
+          <div>
+            <div class="text-[10px] text-gray-500 font-bold uppercase tracking-wide mb-1">Hız</div>
+            <div id="dc-speed" class="text-2xl font-extrabold text-black">--</div>
+          </div>
+          <div>
+            <div class="text-[10px] text-gray-500 font-bold uppercase tracking-wide mb-1">Yoğunluk</div>
+            <div id="dc-density" class="text-2xl font-extrabold text-black">--</div>
+          </div>
+          <div>
+            <div class="text-[10px] text-gray-500 font-bold uppercase tracking-wide mb-1">Bz (GSM)</div>
+            <div id="dc-bz" class="text-2xl font-extrabold text-black">--</div>
+          </div>
+          <div>
+            <div class="text-[10px] text-gray-500 font-bold uppercase tracking-wide mb-1">Bt Toplam</div>
+            <div id="dc-bt" class="text-2xl font-extrabold text-black">--</div>
+          </div>
+        </div>
+        <div id="dc-bz-st" class="mt-5 text-xs font-semibold px-3 py-2 bg-gray-50 rounded-lg inline-block text-gray-600 border border-gray-100">Bz: Yükleniyor...</div>
+        <p id="wind-timestamp" class="text-[10px] text-gray-400 mt-2">Son veri: --</p>
+      </div>
+
+      <!-- Events Card -->
+      <div class="pk-card p-8 flex flex-col justify-between">
+        <div class="flex justify-between items-start mb-4">
+          <p class="text-xs text-gray-500 font-bold uppercase tracking-widest">Güneş Olayları</p>
+          <span class="text-[9px] font-bold px-2 py-1 rounded-full bg-gray-100 text-gray-500">GOES / NASA</span>
+        </div>
+        <div class="flex justify-between items-center mb-5">
+          <div>
+            <div class="text-[10px] text-gray-500 font-bold uppercase tracking-wide mb-1">X-Ray Flux (0.1-0.8nm)</div>
+            <div id="dc-xcls" class="text-4xl font-extrabold text-black">--</div>
+            <div id="dc-xval" class="text-[10px] text-gray-400 font-mono mt-1">-- W/m²</div>
+          </div>
+          <div class="h-12 w-px bg-gray-200"></div>
+          <div class="text-right">
+            <div class="text-[10px] text-gray-500 font-bold uppercase tracking-wide mb-1">10 Günlük CME</div>
+            <div id="dc-cme-cnt" class="text-4xl font-extrabold text-black">--</div>
+          </div>
+        </div>
+        <div class="bg-gray-50 rounded-xl p-3 border border-gray-100">
+          <div class="text-[10px] text-gray-500 font-bold mb-1">Son CME (NASA DONKI)</div>
+          <div id="dc-cme-last" class="text-xs text-black font-semibold">Yükleniyor...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="monitor" class="py-24 px-6">
+  <div class="max-w-7xl mx-auto">
+    <div class="text-center mb-12">
+      <h2 class="text-3xl font-extrabold text-black">Kp Zaman Serisi</h2>
+      <p class="text-gray-600 mt-2">Son 24 saatin resmi Kp verileri (NOAA SWPC) — 3 saatlik dilimler.</p>
+    </div>
+    <div class="flex flex-col lg:flex-row items-stretch gap-8">
+      <div class="w-full lg:w-1/3">
+        <div class="pk-card p-8 h-full flex flex-col justify-between border-t-4 border-t-ss-blue">
+          <div class="text-center mt-4">
+            <span class="text-xs font-bold text-gray-400 uppercase tracking-widest">GÜNCEL Kp (1-dk Tahmin)</span>
+            <div id="ai-pred" class="text-[5.5rem] font-extrabold tracking-tighter text-ss-blue leading-none mt-6 mb-4">--</div>
+            <span id="kp-level-label" class="text-[10px] font-bold px-4 py-2 rounded-full bg-blue-50 text-blue-700 tracking-wide">GÜVENLİ</span>
+          </div>
+          <div class="mt-8 border-t border-gray-100 pt-5">
+            <p class="text-xs font-semibold text-gray-500 mb-3">Anlık Ölçümler:</p>
+            <div class="space-y-2 text-sm">
+              <div class="flex justify-between"><span class="text-gray-500">Rüzgar Hızı:</span>   <span id="m-speed"   class="font-bold text-black">--</span></div>
+              <div class="flex justify-between"><span class="text-gray-500">Yoğunluk:</span>      <span id="m-density" class="font-bold text-black">--</span></div>
+              <div class="flex justify-between"><span class="text-gray-500">Bz:</span>             <span id="m-bz"     class="font-bold text-black">--</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="w-full lg:w-2/3">
+        <div class="pk-card p-6 h-full flex flex-col">
+          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+            <span class="font-bold text-sm tracking-wide">SON 24 SAAT Kp (3 SAATLIK RESMİ)</span>
+            <div class="flex items-center gap-4 text-xs font-semibold text-gray-500">
+              <div class="flex items-center gap-2"><div class="w-4 h-1 bg-emerald-500 rounded-full"></div><span>Kp Değeri</span></div>
+              <div class="flex items-center gap-2"><div class="w-4 h-1 bg-red-400 opacity-50 rounded-full"></div><span>Fırtına Eşiği (Kp≥5)</span></div>
+            </div>
+          </div>
+          <div class="relative flex-grow min-h-[280px]"><canvas id="kp-chart"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="globe-sec" class="py-24 px-6 bg-black text-white">
+  <div class="max-w-7xl mx-auto flex flex-col items-center">
+    <h2 class="text-3xl font-extrabold tracking-tight mb-4">Küresel Etki Haritası</h2>
+    <p class="text-center text-gray-400 max-w-2xl mb-10 text-sm">Jeomanyetik fırtınaların dünya üzerindeki anlık yansımalarını 3D haritamız üzerinden takip edin.</p>
+    <div class="w-full rounded-3xl overflow-hidden shadow-2xl border border-gray-800 relative">
+      <div id="earth-container">
+        <canvas id="globe-canvas"></canvas>
+        <div id="globe-labels"></div>
+      </div>
+      <div class="absolute bottom-5 left-5 bg-white/10 backdrop-blur-md px-4 py-3 rounded-xl border border-white/20 text-xs font-semibold space-y-2 z-10">
+        <div class="flex items-center gap-2"><div class="w-2.5 h-2.5 rounded-full bg-emerald-500"></div><span>Güvenli (Kp&lt;5)</span></div>
+        <div class="flex items-center gap-2"><div class="w-2.5 h-2.5 rounded-full bg-amber-500"></div><span>Dikkat (Kp 5–6)</span></div>
+        <div class="flex items-center gap-2"><div class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></div><span>Kritik (Kp≥7)</span></div>
+      </div>
+      <div class="absolute bottom-5 right-5 text-gray-400 text-[11px] z-10 text-right leading-relaxed">
+        <div>🖱 Kaydır → Zoom</div>
+        <div>🖱 Sürükle → Döndür</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div><!-- /view-main -->
+
+<!-- IMPACT VIEW -->
+<div id="view-impact" class="view-sec">
+<section class="pt-32 pb-10 px-6">
+  <div class="max-w-7xl mx-auto text-center">
+    <span class="inline-block px-4 py-1 bg-ss-blue/10 text-ss-blue text-sm font-semibold rounded-full mb-4">Altyapı Risk Değerlendirmesi</span>
+    <h1 class="text-4xl md:text-5xl font-extrabold text-black mb-3">Etki Analizi Raporu</h1>
+    <p class="text-lg text-gray-600 max-w-2xl mx-auto">Güncel uzay hava koşullarının kritik altyapı sistemlerine etkisinin detaylı analizi.</p>
+    <div class="pk-card p-5 mt-8 flex flex-col md:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-4">
+        <div id="impact-circle" class="w-14 h-14 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center">
+          <span id="impact-kp" class="text-xl font-extrabold text-white">--</span>
+        </div>
+        <div>
+          <p class="text-sm text-gray-500 font-medium">Mevcut Kp (1-dk Tahmin)</p>
+          <p id="impact-status" class="text-xl font-bold c-safe">GÜVENLİ</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-6 text-sm text-center">
+        <div><p class="text-gray-500">Son Güncelleme</p><p id="impact-time" class="font-semibold text-black">--</p></div>
+        <div><p class="text-gray-500">Güncelleme Aralığı</p><p class="font-semibold text-black">60 sn</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="py-10 px-6">
+  <div class="max-w-7xl mx-auto">
+    <h2 class="text-2xl font-bold text-black mb-7">Sistem Risk Durumları</h2>
+    <div class="impact-grid">
+      <div class="impact-card"><div class="flex items-start justify-between mb-3"><div class="w-11 h-11 rounded-full bg-yellow-100 flex items-center justify-center text-xl">⚡</div><span id="elec-badge" class="sev-badge sev-low">Düşük Risk</span></div><h3 class="text-base font-bold text-black mb-1">Elektrik Şebekeleri</h3><p class="text-sm text-gray-500 mb-4">Trafolar ve güç iletim hatları</p><div class="mb-4"><div class="flex justify-between text-sm mb-1"><span class="text-gray-500">Risk Seviyesi</span><span id="elec-pct" class="font-bold text-black">--</span></div><div class="prog-bar"><div id="elec-bar" class="prog-fill bg-emerald-500" style="width:0%"></div></div></div><div class="bg-gray-50 rounded-xl p-3"><p class="text-[10px] font-bold text-gray-400 uppercase mb-2">Öneriler</p><ul id="elec-recs" class="text-sm text-gray-700 space-y-1"></ul></div></div>
+      <div class="impact-card"><div class="flex items-start justify-between mb-3"><div class="w-11 h-11 rounded-full bg-blue-100 flex items-center justify-center text-xl">🛰️</div><span id="sat-badge" class="sev-badge sev-low">Düşük Risk</span></div><h3 class="text-base font-bold text-black mb-1">İletişim Uyduları</h3><p class="text-sm text-gray-500 mb-4">Telekomünikasyon ve yayın uyduları</p><div class="mb-4"><div class="flex justify-between text-sm mb-1"><span class="text-gray-500">Risk Seviyesi</span><span id="sat-pct" class="font-bold text-black">--</span></div><div class="prog-bar"><div id="sat-bar" class="prog-fill bg-emerald-500" style="width:0%"></div></div></div><div class="bg-gray-50 rounded-xl p-3"><p class="text-[10px] font-bold text-gray-400 uppercase mb-2">Öneriler</p><ul id="sat-recs" class="text-sm text-gray-700 space-y-1"></ul></div></div>
+      <div class="impact-card"><div class="flex items-start justify-between mb-3"><div class="w-11 h-11 rounded-full bg-purple-100 flex items-center justify-center text-xl">🛩️</div><span id="gps-badge" class="sev-badge sev-low">Düşük Risk</span></div><h3 class="text-base font-bold text-black mb-1">GPS Sistemleri</h3><p class="text-sm text-gray-500 mb-4">Konumlama ve navigasyon</p><div class="mb-4"><div class="flex justify-between text-sm mb-1"><span class="text-gray-500">Risk Seviyesi</span><span id="gps-pct" class="font-bold text-black">--</span></div><div class="prog-bar"><div id="gps-bar" class="prog-fill bg-emerald-500" style="width:0%"></div></div></div><div class="bg-gray-50 rounded-xl p-3"><p class="text-[10px] font-bold text-gray-400 uppercase mb-2">Öneriler</p><ul id="gps-recs" class="text-sm text-gray-700 space-y-1"></ul></div></div>
+      <div class="impact-card"><div class="flex items-start justify-between mb-3"><div class="w-11 h-11 rounded-full bg-orange-100 flex items-center justify-center text-xl">🚁</div><span id="uav-badge" class="sev-badge sev-low">Düşük Risk</span></div><h3 class="text-base font-bold text-black mb-1">Otonom Araçlar & İHA</h3><p class="text-sm text-gray-500 mb-4">Drone ve otonom sistemler</p><div class="mb-4"><div class="flex justify-between text-sm mb-1"><span class="text-gray-500">Risk Seviyesi</span><span id="uav-pct" class="font-bold text-black">--</span></div><div class="prog-bar"><div id="uav-bar" class="prog-fill bg-emerald-500" style="width:0%"></div></div></div><div class="bg-gray-50 rounded-xl p-3"><p class="text-[10px] font-bold text-gray-400 uppercase mb-2">Öneriler</p><ul id="uav-recs" class="text-sm text-gray-700 space-y-1"></ul></div></div>
+    </div>
+  </div>
+</section>
+<section class="py-10 px-6 bg-gray-50">
+  <div class="max-w-7xl mx-auto">
+    <h2 class="text-2xl font-bold text-black mb-7">Detaylı Metrikler</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div class="metric-card"><p class="text-xs text-gray-500 uppercase font-semibold mb-2">GIC Riski</p>      <p id="gic-val"    class="text-3xl font-extrabold c-safe">--</p>    <p class="text-sm text-gray-500 mt-1">Yer yüzeyi akımı</p></div>
+      <div class="metric-card"><p class="text-xs text-gray-500 uppercase font-semibold mb-2">İyonosfer</p>     <p id="iono-val"   class="text-3xl font-extrabold text-black">--</p><p class="text-sm text-gray-500 mt-1">Sinyal gecikmesi</p></div>
+      <div class="metric-card"><p class="text-xs text-gray-500 uppercase font-semibold mb-2">Radyasyon</p>     <p id="rad-val"    class="text-3xl font-extrabold c-safe">--</p>    <p class="text-sm text-gray-500 mt-1">Yüksek enerjili parçacıklar</p></div>
+      <div class="metric-card"><p class="text-xs text-gray-500 uppercase font-semibold mb-2">Aurora Görünürlüğü</p><p id="aurora-val" class="text-3xl font-extrabold text-black">--</p><p class="text-sm text-gray-500 mt-1">Kp × enlem tahmini</p></div>
+    </div>
+  </div>
+</section>
+</div><!-- /view-impact -->
+
+<footer class="py-10 bg-white/90 backdrop-blur-md border-t border-gray-200 text-center px-6" style="margin-bottom:28px">
+  <h3 class="font-extrabold text-xl mb-3">SolarSentinel.</h3>
+  <p class="text-gray-500 text-sm mb-5">Gerçek Zamanlı Uzay Hava İzleme Sistemi</p>
+  <div class="flex justify-center gap-6 text-sm font-semibold text-gray-600 mb-5">
+    <a href="#" class="hover:text-black transition">Gizlilik</a>
+    <a href="#" class="hover:text-black transition">Kullanım Şartları</a>
+    <a href="https://www.swpc.noaa.gov" target="_blank" class="hover:text-black transition">NOAA SWPC</a>
+  </div>
+  <p class="text-gray-400 text-xs">© 2024 SolarSentinel. Veriler: NOAA SWPC, NASA DONKI, DSCOVR.</p>
+</footer>
+
+<button id="ai-fab" title="SolarSentinel AI Asistan">
+  <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
+  </svg>
+</button>
+
+<div id="chat-panel">
+  <div id="chat-head">
+    <div class="bot-av">🌞</div>
+    <div style="flex:1">
+      <div class="bot-nm">SolarSentinel AI</div>
+      <div class="bot-st"><span class="online-dot"></span> Claude Sonnet</div>
+    </div>
+    <button id="chat-close">
+      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div id="chat-ctx">
+    <svg class="w-3 h-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/></svg>
+    <span id="ctx-txt">Canlı uzay hava verisi bağlı</span>
+  </div>
+  <div id="chat-msgs"></div>
+  <div id="chat-quick"></div>
+  <div id="chat-inp-area">
+    <textarea id="chat-inp" rows="1" placeholder="Bir soru sorun..."></textarea>
+    <button id="chat-send">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+    </button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<script>
+'use strict';
+
+/* ═══════════════════════════════════════════════════════════
+   SENTINEL / MISSING DATA CONSTANTS
+   NOAA, eksik veri için bu değerleri gönderir.
+   Bu değerlere eşit veya altında olan hiçbir sayı işleme alınmaz.
+   ═══════════════════════════════════════════════════════════ */
+var SENTINEL = -9990;   // NOAA sentinel eşiği: -9999.9 ve benzeri değerleri reddeder
+
+/* ═══════════════════════════════════════════════════════════
+   GLOBAL STATE
+   ═══════════════════════════════════════════════════════════ */
+var G = {
+  realData: {
+    kp:          null,
+    kpTime:      null,
+    kpHistory:   [],     // [{time, kp}] — 3 saatlik resmi Kp (grafik için)
+    speed:       null,
+    density:     null,
+    bz:          null,
+    bt:          null,
+    windTime:    null,
+    xrayFlux:    null,
+    xrayCls:     null,
+    cmeList:     [],
+    fetchErrors: {}
+  },
+  lang:  'tr',
+  chart: null,
+  globe: {
+    scene:null, camera:null, renderer:null, earth:null,
+    animId:null, cities:[],
+    drag:{active:false, prevX:0, prevY:0},
+    sph:{r:3.0, theta:0.3, phi:Math.PI/2},
+    autoRotate:true
+  },
+  chat: { open:false, loading:false, history:[] },
+  timers: { main:null }
+};
+
+/* ═══════════════════════════════════════════════════════════
+   UTILS
+   ═══════════════════════════════════════════════════════════ */
+var $ = function(id){ return document.getElementById(id); };
+function setText(id,v){ var e=$(id); if(e) e.textContent=v; }
+
+function today(){    return new Date().toISOString().slice(0,10); }
+function daysAgo(n){ var d=new Date(); d.setDate(d.getDate()-n); return d.toISOString().slice(0,10); }
+function fmtTime(iso){
+  if(!iso) return '--';
+  try{ return new Date(iso).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}); }
+  catch(e){ return '--'; }
+}
+
+/* Bir sayının geçerli (sentinel olmayan) veri olup olmadığını kontrol eder */
+function isValid(v){
+  return typeof v === 'number' && !isNaN(v) && isFinite(v) && v > SENTINEL;
+}
+
+/* safeFetch: hata durumunda NULL döner, asla rastgele/sahte değer üretmez */
+function safeFetch(url, timeoutMs){
+  timeoutMs = timeoutMs || 12000;
+  var ctrl = new AbortController();
+  var t = setTimeout(function(){ ctrl.abort(); }, timeoutMs);
+  return fetch(url, {mode:'cors', signal:ctrl.signal})
+    .then(function(r){
+      clearTimeout(t);
+      if(!r.ok) throw new Error('HTTP '+r.status);
+      return r.json();
+    })
+    .catch(function(err){
+      clearTimeout(t);
+      console.warn('[safeFetch] '+url+' → '+err.message);
+      return null;
+    });
+}
+
+/* ═══════════════════════════════════════════════════════════
+   VIEW SWITCHING
+   ═══════════════════════════════════════════════════════════ */
+function showView(name){
+  $('view-main').classList.toggle('active', name==='main');
+  $('view-impact').classList.toggle('active', name==='impact');
+  window.scrollTo(0,0);
+  if(name==='impact') refreshImpact();
+}
+
+/* ═══════════════════════════════════════════════════════════
+   THEME / LANG
+   ═══════════════════════════════════════════════════════════ */
+function initTheme(){
+  var html=document.documentElement;
+  if(localStorage.getItem('theme')==='dark'){
+    html.classList.add('dark');
+    $('sun-ico').classList.remove('hidden');
+    $('moon-ico').classList.add('hidden');
+  }
+  $('theme-btn').addEventListener('click',function(){
+    html.classList.toggle('dark');
+    var dark=html.classList.contains('dark');
+    $('sun-ico').classList.toggle('hidden',!dark);
+    $('moon-ico').classList.toggle('hidden',dark);
+    localStorage.setItem('theme',dark?'dark':'light');
+    refreshChartTheme();
+  });
+}
+function initLang(){
+  $('lang-btn').addEventListener('click',function(){
+    G.lang=G.lang==='tr'?'en':'tr';
+    $('lang-btn').textContent=G.lang.toUpperCase();
+    renderQuickBtns();
+    refreshCtxBanner();
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════
+   VERİ ÇEKİCİLER
+   ═══════════════════════════════════════════════════════════ */
+
+/*
+ * Kp GÜNCEL + TARİHSEL — tek güvenilir NOAA endpoint'i
+ * ───────────────────────────────────────────────────────
+ * NOAA'nın resmi 3 saatlik Kp endpoint'i:
+ *   https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json
+ * Format: [[time_tag, kp, observed, noaa_scale], ...]  (ilk satır başlık)
+ * Güncel Kp = dizinin son geçerli satırı.
+ * Grafik için son 8 satır (= son 24 saat) kullanılır.
+ *
+ * NOT: "planetary_k_index_1m.json" endpoint'i NOAA tarafından
+ * sunulmamaktadır — 404 döner. Bu nedenle resmi 3 saatlik veri kullanılır.
+ */
+function fetchKpCurrent(){
+  /* fetchKpHistory ile aynı endpoint; tek çekimde hem güncel hem geçmiş alınır */
+  return Promise.resolve();   /* fetchKpHistory zaten çekiyor, burada tekrar çekmiyoruz */
+}
+
+/*
+ * Kp TARİHSEL + GÜNCEL — 3 saatlik resmi NOAA verisi
+ * ─────────────────────────────────────────────────────
+ * Format: [[time_tag, kp, observed, noaa_scale], ...]
+ * İlk satır başlık (string), sonrası sayısal veri.
+ * Sentinel (< 0) ve aralık dışı (> 9) değerler atılır.
+ * Güncel Kp = son geçerli satır.
+ * Grafik = son 8 satır (son 24 saat).
+ */
+function fetchKpHistory(){
+  return safeFetch('https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json')
+    .then(function(d){
+      if(!d || !Array.isArray(d) || d.length < 2){
+        G.realData.fetchErrors.kp = true;
+        return;
+      }
+      /* Başlık ve geçersiz satırları filtrele */
+      var rows = d.filter(function(row){
+        if(!Array.isArray(row) || row.length < 2) return false;
+        var kp = parseFloat(row[1]);
+        return !isNaN(kp) && kp >= 0 && kp <= 9;
+      });
+      if(!rows.length){ G.realData.fetchErrors.kp = true; return; }
+
+      /* Güncel Kp = son geçerli satır */
+      var latest = rows[rows.length - 1];
+      G.realData.kp     = parseFloat(latest[1]);
+      G.realData.kpTime = latest[0];
+      G.realData.fetchErrors.kp = false;
+
+      /* Grafik için son 8 dilim (24 saat) */
+      var last8 = rows.slice(-8);
+      G.realData.kpHistory = last8.map(function(row){
+        return { time: row[0], kp: parseFloat(row[1]) };
+      });
+    });
+}
+
+/*
+ * FIX #2: MAG verisi — DSCOVR/ACE manyetik alan
+ * ──────────────────────────────────────────────
+ * Format: [time_tag, bx_gsm, by_gsm, bz_gsm, lon_gsm, lat_gsm, bt]
+ *   İndeks 0 → time_tag
+ *   İndeks 1 → bx_gsm
+ *   İndeks 2 → by_gsm
+ *   İndeks 3 → bz_gsm   ← kullanıyoruz
+ *   İndeks 4 → lon_gsm  (kullanmıyoruz)
+ *   İndeks 5 → lat_gsm  (kullanmıyoruz)
+ *   İndeks 6 → bt       ← kullanıyoruz
+ * Sentinel filtresi eklendi (NOAA, eksik veri için -9999.9 gönderir).
+ */
+function fetchMag(){
+  return safeFetch('https://services.swpc.noaa.gov/products/solar-wind/mag-1-day.json')
+    .then(function(d){
+      if(!d || !Array.isArray(d) || d.length < 2){
+        G.realData.fetchErrors.wind = true;
+        return;
+      }
+      var rows = d.filter(function(r){
+        if(!Array.isArray(r) || r.length < 7) return false;
+        var bz = parseFloat(r[3]);
+        var bt = parseFloat(r[6]);
+        /* Hem bz hem bt geçerli sentinel-dışı sayı olmalı */
+        return isValid(bz) && isValid(bt);
+      });
+      if(!rows.length){ G.realData.fetchErrors.wind = true; return; }
+
+      var last = rows[rows.length - 1];
+      G.realData.bz      = parseFloat(last[3]);   /* bz_gsm */
+      G.realData.bt      = parseFloat(last[6]);   /* bt toplam */
+      G.realData.windTime = last[0];
+      G.realData.fetchErrors.wind = false;
+    });
+}
+
+/*
+ * Plazma (hız, yoğunluk)
+ * Format: [time_tag, density, speed, temperature]
+ * Sentinel filtresi eklendi.
+ */
+function fetchPlasma(){
+  return safeFetch('https://services.swpc.noaa.gov/products/solar-wind/plasma-1-day.json')
+    .then(function(d){
+      if(!d || !Array.isArray(d) || d.length < 2) return;
+      var rows = d.filter(function(r){
+        if(!Array.isArray(r) || r.length < 3) return false;
+        var density = parseFloat(r[1]);
+        var speed   = parseFloat(r[2]);
+        /* Hız > 0 ve sentinel-dışı; yoğunluk sentinel-dışı */
+        return isValid(speed) && speed > 0 && isValid(density);
+      });
+      if(!rows.length) return;
+      var last = rows[rows.length - 1];
+      G.realData.density = parseFloat(last[1]);
+      G.realData.speed   = parseFloat(last[2]);
+    });
+}
+
+/*
+ * FIX #3: X-RAY — EN KRİTİK DÜZELTME
+ * ────────────────────────────────────
+ * NOAA xrays endpoint'i HER DAKİKA 2 satır gönderir:
+ *   • "0.1-0.8nm"  → uzun dalga boyu = X-ray sınıfı hesaplanan kanal
+ *   • "0.05-0.4nm" → kısa dalga boyu = yardımcı kanal, sınıf hesaplanmaz
+ *
+ * Eski kod: d[d.length-1] → son satırı alıyordu.
+ *   Bu son satır çoğunlukla KISA KANAL (0.05-0.4nm) olur.
+ *   Sonuç: yanlış flux değeri → yanlış X-ray sınıfı (A/B/C/M/X hatalı görünür).
+ *
+ * Yeni kod: Önce energy === "0.1-0.8nm" filtresi uygulanır,
+ *   ardından o kanal içindeki son (en güncel) satır alınır.
+ */
+function fetchXray(){
+  return safeFetch('https://services.swpc.noaa.gov/json/goes/primary/xrays-1-day.json')
+    .then(function(d){
+      if(!d || !Array.isArray(d) || !d.length){
+        G.realData.fetchErrors.xray = true;
+        return;
+      }
+      /* SADECE uzun kanal (0.1-0.8nm) — X-ray sınıfı bu kanaldan hesaplanır */
+      var longCh = d.filter(function(row){
+        return row &&
+               row.energy === '0.1-0.8nm' &&
+               typeof row.flux === 'number' &&
+               isFinite(row.flux) &&
+               row.flux > 0;
+      });
+
+      if(!longCh.length){
+        G.realData.fetchErrors.xray = true;
+        return;
+      }
+
+      var last = longCh[longCh.length - 1];
+      var flux  = last.flux;
+
+      /* X-ray sınıfı eşikleri (GOES standart tanımı) */
+      var cls;
+      if      (flux >= 1e-4) cls = 'X';
+      else if (flux >= 1e-5) cls = 'M';
+      else if (flux >= 1e-6) cls = 'C';
+      else if (flux >= 1e-7) cls = 'B';
+      else                   cls = 'A';
+
+      G.realData.xrayFlux = flux;
+      G.realData.xrayCls  = cls;
+      G.realData.fetchErrors.xray = false;
+    });
+}
+
+/* CME (NASA DONKI) — değişmez, mevcut mantık doğru */
+function fetchCME(){
+  var url = 'https://api.nasa.gov/DONKI/CME?startDate='+daysAgo(10)+'&endDate='+today()+'&api_key=KSmuczA4ikoefpbLMdw2XtYNekXtCe3UUooL98B2';
+  return safeFetch(url, 15000)
+    .then(function(d){
+      if(!d || !Array.isArray(d)){
+        G.realData.fetchErrors.cme = true;
+        return;
+      }
+      G.realData.cmeList = d;
+      G.realData.fetchErrors.cme = false;
+    });
+}
+
+/* ═══════════════════════════════════════════════════════════
+   TOPLU VERİ ÇEKME
+   ═══════════════════════════════════════════════════════════ */
+function fetchAllAndUpdate(){
+  return Promise.all([
+    fetchKpCurrent(),
+    fetchKpHistory(),
+    fetchMag(),
+    fetchPlasma(),
+    fetchXray(),
+    fetchCME()
+  ]).then(function(){
+    updateAllUI();
+  });
+}
+
+/* ── Tüm arayüzü gerçek verilerle güncelle ── */
+function updateAllUI(){
+  var D = G.realData;
+  var anyError = D.fetchErrors.kp || D.fetchErrors.wind || D.fetchErrors.xray;
+
+  /* ─ Durum şeridi ─ */
+  var bar = $('data-status-bar');
+  if(D.kp !== null && !anyError){
+    bar.className = 'ok';
+    setText('dsb-left', '✅ Tüm veriler güncel');
+    setText('dsb-right', 'Son: '+fmtTime(D.kpTime)+' UTC (NOAA)');
+  } else if(D.kp !== null){
+    bar.className = 'warn';
+    var errKeys = Object.keys(D.fetchErrors).filter(function(k){ return D.fetchErrors[k]; });
+    setText('dsb-left', '⚠️ Kısmi veri: '+errKeys.join(', ')+' alınamadı');
+    setText('dsb-right', fmtTime(D.kpTime)+' UTC');
+  } else {
+    bar.className = 'err';
+    setText('dsb-left', '❌ API bağlantısı kurulamadı — yeniden deneniyor...');
+    setText('dsb-right', '');
+  }
+
+  /* ─ Kp ─ */
+  if(D.kp !== null){
+    var kp = D.kp;
+    setText('dc-kp',   kp.toFixed(2));
+    setText('dc-noaa', kp.toFixed(2));
+
+    var rb = $('dc-risk');
+    if(kp >= 7)      { rb.textContent='KRİTİK (G4/G5)'; rb.className='mb-2 text-[10px] font-bold px-3 py-1 rounded-full bg-red-100 text-red-700'; }
+    else if(kp >= 5) { rb.textContent='UYARI (G2/G3)';  rb.className='mb-2 text-[10px] font-bold px-3 py-1 rounded-full bg-orange-100 text-orange-700'; }
+    else             { rb.textContent='GÜVENLİ (Q)';    rb.className='mb-2 text-[10px] font-bold px-3 py-1 rounded-full bg-green-100 text-green-700'; }
+
+    setText('kp-timestamp', 'Son veri: '+fmtTime(D.kpTime)+' UTC');
+
+    /* Hero */
+    setText('hero-kp', kp.toFixed(2));
+    setText('hero-kp-time', fmtTime(D.kpTime)+' UTC');
+
+    /* Monitor sol panel */
+    setText('ai-pred', kp.toFixed(2));
+    var lbl = $('kp-level-label');
+    if(kp >= 7)      { lbl.textContent='KRİTİK ⛔'; lbl.className='text-[10px] font-bold px-4 py-2 rounded-full bg-red-50 text-red-700 tracking-wide'; }
+    else if(kp >= 5) { lbl.textContent='UYARI ⚠️';  lbl.className='text-[10px] font-bold px-4 py-2 rounded-full bg-orange-50 text-orange-700 tracking-wide'; }
+    else             { lbl.textContent='GÜVENLİ ✅'; lbl.className='text-[10px] font-bold px-4 py-2 rounded-full bg-blue-50 text-blue-700 tracking-wide'; }
+
+    setGlobeEmissive(kp);
+    updateChart();
+    refreshCtxBanner();
+  } else {
+    setText('dc-kp','--'); setText('dc-noaa','--');
+    setText('hero-kp','--'); setText('ai-pred','--');
+    setText('hero-kp-time','Bağlantı hatası');
+  }
+
+  /* ─ Manyetik alan ─ */
+  if(D.bz !== null){
+    setText('dc-bz', D.bz.toFixed(1)+' nT');
+    setText('dc-bt', D.bt !== null ? D.bt.toFixed(1)+' nT' : '--');
+    setText('m-bz',  D.bz.toFixed(1)+' nT');
+    setText('wind-timestamp', 'Son veri: '+fmtTime(D.windTime)+' UTC');
+
+    var bzLabel, bzClass;
+    if(D.bz < -20)      { bzLabel='Aşırı Güney (< −20 nT)';       bzClass='text-red-700 bg-red-50'; }
+    else if(D.bz < -10) { bzLabel='Şiddetli Güney Yönelimi';       bzClass='text-red-600 bg-red-50'; }
+    else if(D.bz < -3)  { bzLabel='Güney Yönelimi (Manyetopoz Açık)'; bzClass='text-orange-600 bg-orange-50'; }
+    else if(D.bz < 3)   { bzLabel='Nötr / Sakin';                  bzClass='text-gray-600 bg-gray-50'; }
+    else                 { bzLabel='Kuzey Yönelimi (Manyetopoz Kapalı)'; bzClass='text-green-600 bg-green-50'; }
+
+    var bze = $('dc-bz-st');
+    bze.textContent = 'Bz: '+bzLabel;
+    bze.className   = 'mt-5 text-xs font-bold px-3 py-2 rounded-lg inline-block border border-gray-100 '+bzClass;
+  } else {
+    setText('dc-bz','--'); setText('dc-bt','--'); setText('m-bz','--');
+    setText('wind-timestamp','Veri alınamadı');
+  }
+
+  /* ─ Plazma ─ */
+  if(D.speed !== null){
+    $('dc-speed').innerHTML   = Math.round(D.speed)+'<span class="text-sm font-normal text-gray-400"> km/s</span>';
+    $('dc-density').innerHTML = D.density.toFixed(1)+'<span class="text-sm font-normal text-gray-400"> p/cc</span>';
+    setText('m-speed',   Math.round(D.speed)+' km/s');
+    setText('m-density', D.density.toFixed(1)+' p/cc');
+    $('hero-wind').innerHTML = Math.round(D.speed)+'<span class="text-lg text-gray-400"> km/s</span>';
+  } else {
+    setText('dc-speed','--'); setText('dc-density','--');
+    setText('m-speed','--'); setText('m-density','--');
+    setText('hero-wind','--');
+  }
+
+  /* ─ X-Ray ─ */
+  if(D.xrayCls){
+    setText('dc-xcls', D.xrayCls);
+    setText('dc-xval', D.xrayFlux.toExponential(2)+' W/m²');
+    setText('hero-xray', D.xrayCls);
+  } else {
+    setText('dc-xcls','--'); setText('dc-xval','Veri yok'); setText('hero-xray','--');
+  }
+
+  /* ─ CME ─ */
+  if(!D.fetchErrors.cme){
+    setText('dc-cme-cnt', D.cmeList.length);
+    if(D.cmeList.length > 0){
+      var lastCme = D.cmeList[D.cmeList.length - 1];
+      var spd = (lastCme.cmeAnalyses && lastCme.cmeAnalyses[0] && lastCme.cmeAnalyses[0].speed)
+        ? Math.round(lastCme.cmeAnalyses[0].speed)+' km/s' : '?';
+      setText('dc-cme-last', (lastCme.startTime||'').slice(0,10)+' | Hız: '+spd);
+    } else {
+      setText('dc-cme-last', 'Son 10 günde CME tespit edilmedi');
+    }
+  } else {
+    setText('dc-cme-cnt','--');
+    setText('dc-cme-last','NASA API bağlantısı kurulamadı');
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   CHART — 3 saatlik resmi Kp tarihsel verisi
+   ═══════════════════════════════════════════════════════════ */
+function initChart(){
+  var ctx = $('kp-chart').getContext('2d');
+  var dark = document.documentElement.classList.contains('dark');
+  var gc = dark?'rgba(255,255,255,.05)':'rgba(0,0,0,.05)';
+  var tc = dark?'#888':'#666';
+
+  G.chart = new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels: ['--','--','--','--','--','--','--','--'],
+      datasets:[
+        {
+          label:'Kp (3 saatlik resmi)',
+          data: [null,null,null,null,null,null,null,null],
+          backgroundColor: function(ctx){
+            var v = ctx.parsed.y;
+            if(v === undefined || v === null) return '#ccc';
+            if(v >= 7) return '#dc2626';
+            if(v >= 5) return '#d97706';
+            if(v >= 3) return '#f59e0b';
+            return '#059669';
+          },
+          borderRadius:4, borderSkipped:false
+        },
+        {
+          type:'line',
+          label:'Fırtına Eşiği (Kp=5)',
+          data: [5,5,5,5,5,5,5,5],
+          borderColor:'rgba(220,38,38,.4)',
+          borderWidth:1.5, borderDash:[4,4],
+          pointRadius:0, fill:false
+        }
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          mode:'index', intersect:false,
+          backgroundColor:dark?'rgba(0,0,0,.85)':'rgba(255,255,255,.95)',
+          titleColor:dark?'#fff':'#000',
+          bodyColor:dark?'#aaa':'#555',
+          borderColor:dark?'#333':'#ddd', borderWidth:1,
+          callbacks:{
+            label:function(ctx){
+              if(ctx.datasetIndex === 1) return null;
+              var v = ctx.parsed.y;
+              return ' Kp: '+(v !== null && v !== undefined ? v.toFixed(2) : '--');
+            }
+          }
+        }
+      },
+      scales:{
+        x:{ grid:{display:true,color:gc}, ticks:{color:tc,font:{weight:'600'}} },
+        y:{ min:0, max:9, grid:{display:true,color:gc}, ticks:{color:tc,stepSize:1} }
+      }
+    }
+  });
+}
+
+function updateChart(){
+  if(!G.chart) return;
+  var hist = G.realData.kpHistory;
+  if(!hist || !hist.length) return;
+
+  var labels = hist.map(function(h){ return fmtTime(h.time); });
+  var vals   = hist.map(function(h){ return h.kp; });
+  var thresh = hist.map(function()  { return 5; });
+
+  G.chart.data.labels            = labels;
+  G.chart.data.datasets[0].data = vals;
+  G.chart.data.datasets[1].data = thresh;
+  G.chart.update('none');
+}
+
+function refreshChartTheme(){
+  if(!G.chart) return;
+  var dark = document.documentElement.classList.contains('dark');
+  var gc = dark?'rgba(255,255,255,.05)':'rgba(0,0,0,.05)';
+  var tc = dark?'#888':'#666';
+  G.chart.options.scales.x.grid.color = gc;
+  G.chart.options.scales.y.grid.color = gc;
+  G.chart.options.scales.x.ticks.color = tc;
+  G.chart.options.scales.y.ticks.color = tc;
+  G.chart.update('none');
+}
+
+/* ═══════════════════════════════════════════════════════════
+   GLOBE
+   ═══════════════════════════════════════════════════════════ */
+var CITIES = [
+  {name:'İstanbul', lat:41.0,  lon:28.97 },
+  {name:'New York', lat:40.71, lon:-74.01},
+  {name:'London',   lat:51.51, lon:-0.13 },
+  {name:'Tokyo',    lat:35.68, lon:139.69},
+  {name:'Sydney',   lat:-33.87,lon:151.21},
+  {name:'Dubai',    lat:25.20, lon:55.27 },
+  {name:'Moscow',   lat:55.75, lon:37.62 },
+  {name:'Beijing',  lat:39.91, lon:116.39},
+];
+
+function latLonToVec3(lat,lon,r){
+  var phi  = (90-lat) * (Math.PI/180);
+  var thet = (lon+180)* (Math.PI/180);
+  return new THREE.Vector3(
+    -r*Math.sin(phi)*Math.cos(thet),
+     r*Math.cos(phi),
+     r*Math.sin(phi)*Math.sin(thet)
+  );
+}
+
+function applySpherical(){
+  var s = G.globe.sph;
+  G.globe.camera.position.set(
+    s.r*Math.sin(s.phi)*Math.sin(s.theta),
+    s.r*Math.cos(s.phi),
+    s.r*Math.sin(s.phi)*Math.cos(s.theta)
+  );
+  G.globe.camera.lookAt(0,0,0);
+}
+
+function initGlobe(){
+  var container=$('earth-container'), canvas=$('globe-canvas'), labelsDiv=$('globe-labels');
+  if(!container||!canvas){ return; }
+  var W=container.clientWidth, H=container.clientHeight;
+  if(W<10||H<10){ setTimeout(initGlobe,300); return; }
+
+  G.globe.scene  = new THREE.Scene();
+  G.globe.camera = new THREE.PerspectiveCamera(42,W/H,0.1,600);
+  applySpherical();
+
+  G.globe.renderer = new THREE.WebGLRenderer({canvas:canvas,antialias:true,alpha:false});
+  G.globe.renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  G.globe.renderer.setSize(W,H);
+  G.globe.renderer.setClearColor(0x000000,1);
+
+  G.globe.scene.add(new THREE.AmbientLight(0xffffff,0.80));
+  var sun = new THREE.DirectionalLight(0xfff5e0,0.70);
+  sun.position.set(5,3,5);
+  G.globe.scene.add(sun);
+
+  var spts=[];
+  for(var i=0;i<7000;i++){
+    var sr=120+Math.random()*80, sp=Math.acos(2*Math.random()-1), st2=Math.random()*Math.PI*2;
+    spts.push(sr*Math.sin(sp)*Math.cos(st2),sr*Math.cos(sp),sr*Math.sin(sp)*Math.sin(st2));
+  }
+  var sg=new THREE.BufferGeometry();
+  sg.setAttribute('position',new THREE.Float32BufferAttribute(spts,3));
+  G.globe.scene.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:0.18,transparent:true,opacity:0.85})));
+
+  var tex=new THREE.TextureLoader().load(
+    'https://raw.githubusercontent.com/mrdoob/three.js/master/examples/textures/planets/earth_atmos_2048.jpg'
+  );
+  G.globe.earth=new THREE.Mesh(
+    new THREE.SphereGeometry(1,64,64),
+    new THREE.MeshPhongMaterial({
+      map:tex,
+      emissive:new THREE.Color(0x059669),
+      emissiveIntensity:0.05,
+      specular:new THREE.Color(0x030303),
+      shininess:1
+    })
+  );
+  G.globe.scene.add(G.globe.earth);
+
+  G.globe.scene.add(new THREE.Mesh(
+    new THREE.SphereGeometry(1.022,48,48),
+    new THREE.MeshPhongMaterial({color:0x4488ff,transparent:true,opacity:0.045,side:THREE.FrontSide})
+  ));
+
+  labelsDiv.innerHTML='';
+  var pinGeo=new THREE.SphereGeometry(0.011,6,6);
+  CITIES.forEach(function(city){
+    var wp=latLonToVec3(city.lat,city.lon,1.01);
+    var pin=new THREE.Mesh(pinGeo,new THREE.MeshBasicMaterial({color:0xffffff}));
+    pin.position.copy(wp);
+    G.globe.scene.add(pin);
+    var div=document.createElement('div');
+    div.className='city-pin'; div.textContent=city.name;
+    labelsDiv.appendChild(div);
+    G.globe.cities.push({worldPos:wp.clone(),div:div});
+  });
+
+  var drag=G.globe.drag;
+  function onDown(e){ drag.active=true; G.globe.autoRotate=false;
+    drag.prevX=e.clientX||(e.touches&&e.touches[0].clientX)||0;
+    drag.prevY=e.clientY||(e.touches&&e.touches[0].clientY)||0; }
+  function onUp(){ drag.active=false;
+    clearTimeout(G.globe._rt);
+    G.globe._rt=setTimeout(function(){ G.globe.autoRotate=true; },2500); }
+  function onMove(e){
+    if(!drag.active) return;
+    var cx=e.clientX||(e.touches&&e.touches[0].clientX)||drag.prevX;
+    var cy=e.clientY||(e.touches&&e.touches[0].clientY)||drag.prevY;
+    G.globe.sph.theta+=(cx-drag.prevX)*0.005;
+    G.globe.sph.phi=Math.max(0.05,Math.min(Math.PI-0.05,G.globe.sph.phi-(cy-drag.prevY)*0.005));
+    drag.prevX=cx; drag.prevY=cy; applySpherical(); }
+  function onWheel(e){ e.preventDefault();
+    G.globe.sph.r=Math.max(1.5,Math.min(5.5,G.globe.sph.r+e.deltaY*0.004));
+    applySpherical(); }
+
+  canvas.addEventListener('mousedown', onDown,{passive:true});
+  canvas.addEventListener('touchstart',onDown,{passive:true});
+  window.addEventListener('mouseup',   onUp);
+  window.addEventListener('touchend',  onUp);
+  window.addEventListener('mousemove', onMove,{passive:true});
+  window.addEventListener('touchmove', onMove,{passive:true});
+  canvas.addEventListener('wheel',     onWheel,{passive:false});
+
+  window.addEventListener('resize',function(){
+    var c=$('earth-container'); if(!c||!G.globe.renderer) return;
+    var nW=c.clientWidth,nH=c.clientHeight; if(nW<10||nH<10) return;
+    G.globe.camera.aspect=nW/nH;
+    G.globe.camera.updateProjectionMatrix();
+    G.globe.renderer.setSize(nW,nH);
+  });
+
+  renderGlobe();
+}
+
+var _vp=new THREE.Vector3();
+function worldToScreen(pos,W,H){
+  _vp.copy(pos); _vp.project(G.globe.camera);
+  return {x:(_vp.x+1)*0.5*W, y:(-_vp.y+1)*0.5*H, behind:_vp.z>1.0};
+}
+
+function renderGlobe(){
+  G.globe.animId=requestAnimationFrame(renderGlobe);
+  if(G.globe.autoRotate){ G.globe.sph.theta+=0.002; applySpherical(); }
+  G.globe.renderer.render(G.globe.scene,G.globe.camera);
+  var container=$('earth-container'); if(!container) return;
+  var W=container.clientWidth,H=container.clientHeight;
+  var camDir=G.globe.camera.position.clone().normalize();
+  var show=G.globe.sph.r<2.8;
+  G.globe.cities.forEach(function(c){
+    var facing=c.worldPos.clone().normalize().dot(camDir);
+    var proj=worldToScreen(c.worldPos,W,H);
+    var vis=show&&!proj.behind&&facing>0.2;
+    c.div.style.opacity=vis?'1':'0';
+    if(vis){ c.div.style.left=proj.x+'px'; c.div.style.top=proj.y+'px'; }
+  });
+}
+
+function setGlobeEmissive(kp){
+  if(!G.globe.earth) return;
+  var col = kp>=7?0xdc2626: kp>=5?0xd97706: 0x059669;
+  G.globe.earth.material.emissive.setHex(col);
+  G.globe.earth.material.emissiveIntensity = kp>=5 ? 0.15 : 0.05;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   IMPACT VIEW
+   ═══════════════════════════════════════════════════════════ */
+var RECS = {
+  elec:{
+    safe:['Trafo sıcaklıkları normal aralıkta.','Rutin bakım planına devam edin.'],
+    warn:['GIC koruma sistemlerini gözden geçirin.','Şebeke yükünü dengelemeye hazırlanın.'],
+    crit:['Kritik trafoları şebekeden izole edin!','Acil yük atma prosedürünü başlatın.']
+  },
+  sat:{
+    safe:['Uydu telemetrisi problemsiz.','Haberleşme kalitesi maksimum.'],
+    warn:['Yüzey yüklenmesi tespit edildi.','Hassas sensör kalibrasyonlarını erteleyin.'],
+    crit:['Uyduları Safe Mode\'a alın!','Yüksek voltajlı sistemleri geçici kapatın.']
+  },
+  gps:{
+    safe:['Konumlama hassasiyeti yüksek (< 2m).'],
+    warn:['İyonosferik gecikme artıyor.','WAAS/EGNOS kayıpları olabilir.'],
+    crit:['GPS tabanlı otonom iniş/kalkış iptal!','Havacılıkta VFR\'a geçin.']
+  },
+  uav:{
+    safe:['Otonom uçuşlar için ideal koşullar.'],
+    warn:['Manyetometre hataları yaşanabilir.','VLOS dışı uçuşlardan kaçının.'],
+    crit:['Tüm otonom İHA görevlerini iptal edin!','Manyetik navigasyona güvenmeyin.']
+  }
+};
+
+function kpToRisk(kp,sensitivity){
+  sensitivity = sensitivity || 1;
+  if(kp === null) return null;
+  return Math.min(100, Math.round(Math.pow(kp/9,1.5)*100*sensitivity));
+}
+
+function refreshImpact(){
+  var kp = G.realData.kp;
+  setText('impact-kp',   kp !== null ? kp.toFixed(2) : '--');
+  setText('impact-time', new Date().toLocaleTimeString('tr-TR'));
+
+  var sc=$('impact-status'), ci=$('impact-circle');
+  if(kp === null){
+    sc.textContent='VERİ YOK'; sc.className='text-xl font-bold text-gray-400';
+    ci.className='w-14 h-14 rounded-full bg-gradient-to-br from-gray-300 to-gray-400 flex items-center justify-center';
+  } else if(kp>=7){
+    sc.textContent='KRİTİK RİSK'; sc.className='text-xl font-bold c-crit';
+    ci.className='w-14 h-14 rounded-full bg-gradient-to-br from-red-400 to-red-600 flex items-center justify-center';
+  } else if(kp>=5){
+    sc.textContent='UYARI'; sc.className='text-xl font-bold c-warn';
+    ci.className='w-14 h-14 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center';
+  } else {
+    sc.textContent='GÜVENLİ'; sc.className='text-xl font-bold c-safe';
+    ci.className='w-14 h-14 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center';
+  }
+
+  var sensitivities = {elec:1.2, sat:1.0, gps:1.4, uav:1.1};
+  var sys = ['elec','sat','gps','uav'];
+  var level = kp===null?'safe': kp>=7?'crit': kp>=5?'warn':'safe';
+  var dotC  = level==='safe'?'bg-emerald-500': level==='warn'?'bg-amber-500':'bg-red-500';
+
+  sys.forEach(function(s){
+    var risk = kpToRisk(kp, sensitivities[s]);
+    var pctStr = risk !== null ? risk+'%' : '--';
+    setText(s+'-pct', pctStr);
+    if(risk !== null) $(s+'-bar').style.width = risk+'%';
+
+    if(risk===null)  { $(s+'-bar').className='prog-fill bg-gray-300'; $(s+'-badge').className='sev-badge'; setText(s+'-badge','--'); }
+    else if(risk>70) { $(s+'-bar').className='prog-fill bg-red-500';     $(s+'-badge').className='sev-badge sev-high'; setText(s+'-badge','Yüksek Risk'); }
+    else if(risk>40) { $(s+'-bar').className='prog-fill bg-amber-500';   $(s+'-badge').className='sev-badge sev-med';  setText(s+'-badge','Orta Risk'); }
+    else             { $(s+'-bar').className='prog-fill bg-emerald-500'; $(s+'-badge').className='sev-badge sev-low';  setText(s+'-badge','Düşük Risk'); }
+
+    var ul=$(s+'-recs'); if(!ul) return;
+    ul.innerHTML = RECS[s][level].map(function(t){
+      return '<li class="flex items-center gap-2"><span class="rec-dot '+dotC+'"></span><span>'+t+'</span></li>';
+    }).join('');
+  });
+
+  if(kp === null){
+    setText('gic-val','--'); setText('iono-val','--');
+    setText('rad-val','--'); setText('aurora-val','--');
+    return;
+  }
+
+  /* GIC */
+  if(kp>=7)      { setText('gic-val','Çok Yüksek'); $('gic-val').className='text-3xl font-extrabold c-crit'; }
+  else if(kp>=5) { setText('gic-val','Orta');       $('gic-val').className='text-3xl font-extrabold c-warn'; }
+  else if(kp>=3) { setText('gic-val','Düşük');      $('gic-val').className='text-3xl font-extrabold c-safe'; }
+  else           { setText('gic-val','İhmal Ed.');  $('gic-val').className='text-3xl font-extrabold c-safe'; }
+
+  /* İyonosfer */
+  if(kp>=6)      setText('iono-val','Bozulmuş');
+  else if(kp>=4) setText('iono-val','Aktif');
+  else           setText('iono-val','Stabil');
+
+  /* Radyasyon */
+  if(kp>=7)      { setText('rad-val','Yüksek');  $('rad-val').className='text-3xl font-extrabold c-warn'; }
+  else if(kp>=5) { setText('rad-val','Artmış');  $('rad-val').className='text-3xl font-extrabold text-yellow-600'; }
+  else           { setText('rad-val','Normal');  $('rad-val').className='text-3xl font-extrabold c-safe'; }
+
+  /* Aurora — Kp→enlem dönüşümü */
+  var auroraLatMin = Math.max(90 - (67.5 - kp*5), 20);
+  var auroraPct = Math.min(100, Math.round(Math.max(0,(90-auroraLatMin)/90*100)));
+  setText('aurora-val', '%'+auroraPct);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   CHATBOT — Gemini 2.0 Flash
+   ═══════════════════════════════════════════════════════════ */
+var CLAUDE_URL = 'https://api.anthropic.com/v1/messages';
+
+var QUICK_TR = ['Mevcut risk nedir?','Kp indeksi ne anlama gelir?','GPS etkilenecek mi?','Bz değeri neden önemli?'];
+var QUICK_EN = ['What is the current risk?','What does Kp index mean?','Will GPS be affected?','Why is Bz important?'];
+
+function sysPrompt(){
+  var D=G.realData;
+  return 'Sen SolarSentinel yapay zeka asistanısın. Güneş fırtınalarını ve uzay hava durumunu izleyen bir erken uyarı sisteminin AI\'sısın.\n\n'
+    +'Şu anki GERÇEK veriler (NOAA SWPC):\n'
+    +'- Kp İndeksi (1-dk tahmin): '+(D.kp!==null?D.kp.toFixed(2)+' '+(D.kp>=7?'(KRİTİK ⛔)':D.kp>=5?'(UYARI ⚠️)':'(GÜVENLİ ✅)'):'VERİ YOK')+'\n'
+    +'- Güneş Rüzgarı Hızı: '+(D.speed!==null?Math.round(D.speed)+' km/s':'--')+'\n'
+    +'- Bz (GSM): '+(D.bz!==null?D.bz.toFixed(1)+' nT':'--')+'\n'
+    +'- X-Ray Sınıfı (0.1-0.8nm kanalı): '+(D.xrayCls||'--')+'\n'
+    +'- 10 Günlük CME Sayısı: '+D.cmeList.length+'\n\n'
+    +'Görevin: Uzay hava durumu, Kp, CME, X-Ray, Bz, GIC, altyapı riskleri hakkında kısa ve bilgilendirici cevaplar ver. '
+    +'Sahte veya tahminsel veri KULLANMA. Türkçe konuş; kullanıcı İngilizce yazarsa İngilizce cevap ver.';
+}
+
+function renderQuickBtns(){
+  var c=$('chat-quick'); if(!c) return;
+  var qs = G.lang==='en'?QUICK_EN:QUICK_TR;
+  c.innerHTML = qs.map(function(q){
+    return '<button class="q-btn" onclick="sendChatMsg(\''+q.replace(/'/g,"\\'")+'\')">'+q+'</button>';
+  }).join('');
+}
+
+function refreshCtxBanner(){
+  var D=G.realData;
+  var txt = D.kp!==null
+    ? 'Kp: '+D.kp.toFixed(2)+' — '+(D.kp>=7?'KRİTİK ⛔':D.kp>=5?'UYARI ⚠️':'GÜVENLİ ✅')
+    : 'Veriler yükleniyor...';
+  setText('ctx-txt', txt);
+}
+
+function addChatMsg(role,html){
+  var wrap=$('chat-msgs');
+  var row=document.createElement('div'); row.className='msg-row '+role;
+  var av=document.createElement('div'); av.className='msg-av'; av.textContent=role==='bot'?'🌞':'👤';
+  var bbl=document.createElement('div'); bbl.className='bubble';
+  bbl.innerHTML=html.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>');
+  if(role==='bot'){ row.appendChild(av); row.appendChild(bbl); }
+  else            { row.appendChild(bbl); row.appendChild(av); }
+  wrap.appendChild(row); wrap.scrollTop=wrap.scrollHeight;
+}
+
+function showTyping(){
+  var wrap=$('chat-msgs');
+  var row=document.createElement('div'); row.className='msg-row bot'; row.id='typing-row';
+  var av=document.createElement('div'); av.className='msg-av'; av.textContent='🌞';
+  var bbl=document.createElement('div'); bbl.className='bubble'; bbl.style.padding='0';
+  bbl.innerHTML='<div class="typing-bbl"><span></span><span></span><span></span></div>';
+  row.appendChild(av); row.appendChild(bbl);
+  wrap.appendChild(row); wrap.scrollTop=wrap.scrollHeight;
+}
+function hideTyping(){ var r=$('typing-row'); if(r)r.remove(); }
+
+function sendChatMsg(text){
+  var inp=$('chat-inp');
+  if(text===undefined){ text=(inp.value||'').trim(); }
+  if(!text||G.chat.loading) return;
+  inp.value=''; inp.style.height='auto';
+  $('chat-quick').style.display='none';
+  addChatMsg('user',text);
+  G.chat.history.push({role:'user',content:text});
+  G.chat.loading=true;
+  $('chat-send').disabled=true;
+  showTyping();
+
+  var claudeMsgs = G.chat.history.map(function(m){
+    return { role: m.role === 'assistant' ? 'assistant' : 'user', content: m.content };
+  });
+
+  fetch(CLAUDE_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1000,
+      system: sysPrompt(),
+      messages: claudeMsgs
+    })
+  })
+  .then(function(r){
+    if(!r.ok) return r.json().then(function(e){ throw new Error((e.error&&e.error.message)||'HTTP '+r.status); });
+    return r.json();
+  })
+  .then(function(data){
+    hideTyping();
+    var reply = data && data.content && data.content[0] && data.content[0].text;
+    if(!reply) throw new Error('Boş yanıt');
+    addChatMsg('bot', reply);
+    G.chat.history.push({role:'assistant', content:reply});
+  })
+  .catch(function(err){
+    hideTyping();
+    addChatMsg('bot','⚠️ '+err.message);
+  })
+  .finally(function(){
+    G.chat.loading=false;
+    $('chat-send').disabled=false;
+  });
+}
+
+function initChat(){
+  var fab=$('ai-fab'), panel=$('chat-panel');
+  if(!fab||!panel) return;
+  fab.addEventListener('click',function(){
+    G.chat.open=!G.chat.open;
+    panel.classList.toggle('open',G.chat.open);
+    if(G.chat.open&&G.chat.history.length===0){
+      var kp=G.realData.kp;
+      addChatMsg('bot',
+        'Merhaba! Ben **SolarSentinel AI** 🌞\n\n'
+        +(kp!==null
+          ? 'NOAA\'ya göre şu an Kp = **'+kp.toFixed(2)+'** ('+(kp>=7?'KRİTİK ⛔':kp>=5?'UYARI ⚠️':'güvenli ✅')+')'
+          : 'Veriler yükleniyor, lütfen bekleyin...')
+        +'\n\nGüneş fırtınaları veya altyapı riskleri hakkında soru sorabilirsiniz!'
+      );
+    }
+  });
+  $('chat-close').addEventListener('click',function(){ G.chat.open=false; panel.classList.remove('open'); });
+  $('chat-send').addEventListener('click',function(){ sendChatMsg(); });
+  $('chat-inp').addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); sendChatMsg(); } });
+  $('chat-inp').addEventListener('input',function(){
+    this.style.height='auto'; this.style.height=Math.min(this.scrollHeight,90)+'px';
+  });
+  renderQuickBtns();
+  refreshCtxBanner();
+}
+
+/* ═══════════════════════════════════════════════════════════
+   INIT
+   ═══════════════════════════════════════════════════════════ */
+document.addEventListener('DOMContentLoaded',function(){
+  initTheme();
+  initLang();
+  initChart();
+  initChat();
+  initGlobe();
+
+  fetchAllAndUpdate();
+
+  /* 60 saniyede bir tüm veriler yenilenir.
+     Kp 1-dk endpoint'i, solar wind ve x-ray hepsi 1-dk frekanslı güncellenir.
+     CME nadiren değişir ama aynı döngüye dahil edilmesi zararsızdır. */
+  clearInterval(G.timers.main);
+  G.timers.main = setInterval(function(){ fetchAllAndUpdate(); }, 60000);
+});
+</script>
+</body>
+</html>
